@@ -362,6 +362,7 @@ tr.highlighted { background: var(--marine-soft); outline: 2px solid var(--marine
   min-width: 180px;
 }
 .quickstart .grow { flex: 1; min-width: 260px; }
+.quickstart .preset { align-self: center; cursor: pointer; border: 0; }
 .quickstart .actions { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
 .quickstart button[type="submit"] { padding: 8px 24px; font-weight: 600; }
 

@@ -104,6 +104,54 @@ describe("QuickStartForm 提交", () => {
   });
 });
 
+describe("QuickStartForm 行业预设", () => {
+  function buyerKwInput(): HTMLInputElement {
+    return screen.getByLabelText("买家行业词（选填）") as HTMLInputElement;
+  }
+
+  it("点击童装词库填入行业词 + 进口商角色词，且可手动再改", async () => {
+    render(QuickStartForm);
+    await fireEvent.click(screen.getByTestId("quickstart-preset-childrenswear"));
+    expect(buyerKwInput().value).toBe(
+      "KIDS;CHILDREN;BABY;INFANT;TODDLER;IMPORT;TRADING;WHOLESALE;DISTRIBUT",
+    );
+    await fireEvent.update(buyerKwInput(), "KIDS;WHOLESALE");
+    expect(buyerKwInput().value).toBe("KIDS;WHOLESALE");
+  });
+
+  it("受众为海外工厂时预设带入工厂角色词", async () => {
+    render(QuickStartForm);
+    fireEvent.update(screen.getByLabelText("卖给谁"), "factory");
+    await fireEvent.click(screen.getByTestId("quickstart-preset-childrenswear"));
+    expect(buyerKwInput().value).toBe(
+      "KIDS;CHILDREN;BABY;INFANT;TODDLER;MANUFACTUR;MILL;FACTORY;INDUSTRIES",
+    );
+  });
+
+  it("两类都找时预设取两类角色词并集", async () => {
+    render(QuickStartForm);
+    fireEvent.update(screen.getByLabelText("卖给谁"), "both");
+    await fireEvent.click(screen.getByTestId("quickstart-preset-childrenswear"));
+    expect(buyerKwInput().value).toBe(
+      "KIDS;CHILDREN;BABY;INFANT;TODDLER;IMPORT;TRADING;WHOLESALE;DISTRIBUT;MANUFACTUR;MILL;FACTORY;INDUSTRIES",
+    );
+  });
+
+  it("预设填入后随表单提交进 payload", async () => {
+    vi.mocked(createProduct).mockResolvedValue(createdProduct);
+    render(QuickStartForm);
+    fill("产品名称", "童装棉质连衣裙");
+    fill("HS 税号", "620920");
+    await fireEvent.click(screen.getByTestId("quickstart-preset-childrenswear"));
+    fireEvent.click(screen.getByRole("button", { name: "找客户" }));
+    await waitFor(() => expect(createProduct).toHaveBeenCalled());
+    expect(vi.mocked(createProduct).mock.calls[0][0].buyer_keywords).toEqual([
+      "KIDS", "CHILDREN", "BABY", "INFANT", "TODDLER",
+      "IMPORT", "TRADING", "WHOLESALE", "DISTRIBUT",
+    ]);
+  });
+});
+
 describe("QuickStartForm 税号自动推荐", () => {
   it("品名填后 HS 空时显示推荐 chip 并点击填入", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({

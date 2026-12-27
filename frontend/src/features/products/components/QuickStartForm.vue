@@ -1,37 +1,27 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { ref } from "vue";
 import { createProduct, type Product } from "@/api/products";
 import AutoHsChip from "./AutoHsChip.vue";
 import HsSuggest from "./HsSuggest.vue";
+import KeywordPresetChip from "./KeywordPresetChip.vue";
 import { useAutoHs } from "../composables/useAutoHs";
+import { splitKeywords, useKeywordPresets, type BuyerTypeValue } from "../composables/useKeywordPresets";
 const emit = defineEmits<{ created: [product: Product] }>();
 const name = ref("");
 const hsCode = ref("");
-const buyerType = ref<"importer" | "factory" | "both">("importer");
+const buyerType = ref<BuyerTypeValue>("importer");
 const buyerKeywords = ref("");
 const peerKeywords = ref("");
 const error = ref(""); const submitting = ref(false);
 
 const { autoHs, busy: autoHsBusy, accept: acceptAutoHs } = useAutoHs(name, hsCode);
+const { placeholder: keywordPlaceholder, presets: keywordPresets, fillPreset } = useKeywordPresets(buyerType);
 
 const AUDIENCE_OPTIONS = [
   { value: "importer", label: "海外进口商/批发商" },
   { value: "factory", label: "海外工厂" },
   { value: "both", label: "两类都找" },
 ] as const;
-
-const DEFAULT_KEYWORDS: Record<string, string> = {
-  importer: "IMPORT;TRADING;WHOLESALE;DISTRIBUT",
-  factory: "MANUFACTUR;MILL;FACTORY;INDUSTRIES",
-};
-const keywordPlaceholder = computed(() => {
-  const d = DEFAULT_KEYWORDS;
-  return buyerType.value === "both" ? `留空自动使用：${d.importer};${d.factory}` : `留空自动使用：${d[buyerType.value]}`;
-});
-
-function splitKeywords(text: string): string[] {
-  return [...new Set(text.replace(/[,，]/g, ";").split(";").map((kw) => kw.trim().toUpperCase()).filter(Boolean))];
-}
 
 async function submit() {
   error.value = "";
@@ -126,6 +116,13 @@ async function submit() {
           data-testid="quickstart-buyer-kw"
         >
       </label>
+      <KeywordPresetChip
+        v-for="p in keywordPresets"
+        :key="p.key"
+        :preset-key="p.key"
+        :label="p.label"
+        @fill="buyerKeywords = fillPreset(p.key)"
+      />
       <label>
         同行行业词（选填）
         <input
